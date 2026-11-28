@@ -39,8 +39,11 @@
  * those from its display and touch drivers; here userspace knows them (the
  * fingerprint bridge reads the touchscreen and switches the panel's HBM), so
  * a root-only "notify" attribute turns a word into the netlink event. The
- * event numbers are module parameters: they are not confirmed yet and come
- * from the owner's own HAL (device/hotdog/FINGERPRINT-PLAN.md).
+ * event numbers are module parameters, read from the owner's own HAL
+ * (device/hotdog/FINGERPRINT-PLAN.md). The HAL waits for "UI ready" before a
+ * capture and only "UI disappear" clears that state again, so userspace must
+ * send both, as the stock display driver did when the bright layer over the
+ * sensor appeared and went away.
  */
 
 #include <linux/cdev.h>
@@ -150,6 +153,9 @@ MODULE_PARM_DESC(ev_touchup, "netlink event for notify=touchup (0: off)");
 static unsigned int ev_ui_ready = 6;
 module_param(ev_ui_ready, uint, 0444);
 MODULE_PARM_DESC(ev_ui_ready, "netlink event for notify=ui_ready (0: off)");
+static unsigned int ev_ui_disappear = 7;
+module_param(ev_ui_disappear, uint, 0444);
+MODULE_PARM_DESC(ev_ui_disappear, "netlink event for notify=ui_disappear (0: off)");
 
 static bool ignore_supply;
 module_param(ignore_supply, bool, 0444);
@@ -423,6 +429,7 @@ static const struct {
 	{ "touchdown", &ev_touchdown },
 	{ "touchup", &ev_touchup },
 	{ "ui_ready", &ev_ui_ready },
+	{ "ui_disappear", &ev_ui_disappear },
 };
 
 static ssize_t notify_store(struct device *dev, struct device_attribute *attr,
